@@ -316,7 +316,7 @@ def main(
 
         try:
             _ftp_download(target_url, out_path, timeout=ftp_timeout)
-        except (*all_errors, ValueError) as e:
+        except (Error, OSError, EOFError, ValueError) as e:
             print(f"❌ FTP download failed: {e}")
             mon.stop()
             raise SystemExit(1)

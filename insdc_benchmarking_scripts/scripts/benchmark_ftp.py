@@ -22,9 +22,9 @@ import json
 import os
 import statistics
 import time
-from ftplib import FTP
+from ftplib import FTP, Error, all_errors
 from pathlib import Path
-from typing import Any, Dict, List, Optional, cast
+from typing import Any, cast
 from urllib.parse import urlparse
 
 import click
@@ -37,7 +37,6 @@ from insdc_benchmarking_scripts.utils.system_metrics import (
     SystemMonitor,
     get_baseline_metrics,
 )
-
 
 # --------------------------- Helpers ---------------------------
 
@@ -113,7 +112,7 @@ def _ftp_download(ftp_url: str, output_path: Path, timeout: int = 30) -> None:
         try:
             with open(output_path, "wb") as f:
                 ftp.retrbinary(f"RETR {path}", f.write)
-        except Exception:
+        except Error:
             from posixpath import basename, dirname
 
             dirpart, filepart = dirname(path), basename(path)
@@ -124,8 +123,9 @@ def _ftp_download(ftp_url: str, output_path: Path, timeout: int = 30) -> None:
     finally:
         try:
             ftp.quit()
-        except Exception:
-            pass
+        except all_errors:
+            # Release the socket even if the server rejects QUIT.
+            ftp.close()
 
 
 # ----------------------------- CLI -----------------------------
@@ -189,7 +189,7 @@ def main(
     timeout: int,
     ftp_timeout: int,
     no_submit: bool,
-    deterministic_dataset_file: Optional[str],
+    deterministic_dataset_file: str | None,
 ) -> None:
     """Resolve FTP URL(s), download first, time transfer, sample metrics, and print/submit results."""
     print("\n" + "=" * 70)
@@ -202,9 +202,9 @@ def main(
     print(f"   Site: {site}")
 
     repository = repository.upper()
-    urls: List[str] = []
-    note: Optional[str] = None
-    deterministic_record: Optional[Dict[str, Any]] = None
+    urls: list[str] = []
+    note: str | None = None
+    deterministic_record: dict[str, Any] | None = None
 
     if deterministic_dataset_file:
         deterministic_record = load_run_record(deterministic_dataset_file, dataset)
@@ -216,7 +216,7 @@ def main(
                     f"❌ Run {dataset} is marked as {status} in deterministic dataset."
                 )
 
-            https_urls = cast(List[str], deterministic_record["fastq_url_list"])
+            https_urls = cast(list[str], deterministic_record["fastq_url_list"])
             if not https_urls:
                 raise SystemExit(
                     f"❌ No FASTQ URLs stored for {dataset} in deterministic dataset."
@@ -282,19 +282,19 @@ def main(
         }
     )
 
-    sizes: List[int] = []
-    durations: List[float] = []
+    sizes: list[int] = []
+    durations: list[float] = []
     md5_last = ""
     sha256_last = ""
-    expected_md5: Optional[str] = None
-    checksum_match: Optional[bool] = None
-    last_sys_avgs: Dict[str, Any] = {"cpu_usage_percent": 0.0, "memory_usage_mb": 0.0}
+    expected_md5: str | None = None
+    checksum_match: bool | None = None
+    last_sys_avgs: dict[str, Any] = {"cpu_usage_percent": 0.0, "memory_usage_mb": 0.0}
 
-    start_ts: Optional[float] = None
-    end_ts: Optional[float] = None
+    start_ts: float | None = None
+    end_ts: float | None = None
 
     if deterministic_record:
-        md5s = cast(List[str], deterministic_record["fastq_md5_list"])
+        md5s = cast(list[str], deterministic_record["fastq_md5_list"])
         if md5s:
             expected_md5 = md5s[0]
 
@@ -316,7 +316,7 @@ def main(
 
         try:
             _ftp_download(target_url, out_path, timeout=ftp_timeout)
-        except Exception as e:
+        except (Error, OSError, EOFError, ValueError) as e:
             print(f"❌ FTP download failed: {e}")
             mon.stop()
             raise SystemExit(1)
@@ -366,8 +366,8 @@ def main(
         try:
             out_path.unlink(missing_ok=True)
             print("\n🗑️  Cleaned up 1 downloaded file(s)")
-        except Exception:
-            pass
+        except OSError as exc:
+            click.echo(f"Could not remove {out_path}: {exc}", err=True)
 
     if repeats > 1:
         speeds = [_pretty_mbps(s, d) for s, d in zip(sizes, durations)]
@@ -389,7 +389,7 @@ def main(
     start_iso = _iso8601(start_ts or time.time())
     end_iso = _iso8601(end_ts or time.time())
 
-    result: Dict[str, Any] = {
+    result: dict[str, Any] = {
         "timestamp": start_iso,
         "end_timestamp": end_iso,
         "site": site,
@@ -430,7 +430,7 @@ def main(
             else:
                 submit_result(endpoint, result)
                 print("\n📤 Submitted result successfully.")
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             print(f"\n⚠️  Submission error: {e}")
 
     print("\n" + "=" * 70)

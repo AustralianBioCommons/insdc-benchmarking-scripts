@@ -6,8 +6,9 @@ import socket
 import statistics
 import subprocess
 import time
+from contextlib import suppress
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, cast
+from typing import Any, Literal, cast
 from urllib.parse import urlparse
 
 import click
@@ -35,7 +36,7 @@ computes checksums, samples system/network baselines, and prints stats.
 def _wget(output_path: Path, url: str) -> None:
     """Run wget to download a single URL to a given path."""
     cmd = ["wget", "-O", str(output_path), url]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise SystemExit(
             f"wget failed with code {result.returncode}: {result.stderr or result.stdout}"
@@ -47,7 +48,7 @@ def _md5(path: Path) -> str:
     try:
         out = subprocess.check_output(["md5", str(path)]).decode().strip()
         return out.split(" = ")[-1]
-    except Exception:
+    except (OSError, subprocess.SubprocessError, UnicodeError):
         out = subprocess.check_output(["md5sum", str(path)]).decode().strip()
         return out.split()[0]
 
@@ -63,7 +64,7 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _wget_version() -> Optional[str]:
+def _wget_version() -> str | None:
     """Return the first line of `wget --version`, or None if not found."""
     try:
         out = (
@@ -72,21 +73,20 @@ def _wget_version() -> Optional[str]:
             .splitlines()
         )
         return out[0].strip() if out else None
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
-def _host_for_latency_from_url(url: str) -> Optional[str]:
+def _host_for_latency_from_url(url: str) -> str | None:
     """Extract the hostname to target for network baseline."""
     try:
         host = urlparse(url).hostname
         if host:
-            try:
+            # Keep the hostname even if the initial DNS lookup fails.
+            with suppress(OSError, UnicodeError):
                 socket.gethostbyname(host)
-            except Exception:
-                pass
         return host
-    except Exception:
+    except ValueError:
         return None
 
 
@@ -182,7 +182,7 @@ def main(
     timeout: int,
     explain: bool,
     no_submit: bool,
-    deterministic_dataset_file: Optional[str],
+    deterministic_dataset_file: str | None,
 ) -> None:
     """Resolve URL(s), download first, time transfer, sample metrics, and print/submit results."""
     print("\n" + "=" * 70)
@@ -195,9 +195,9 @@ def main(
     print(f"   Site: {site}")
 
     repository = repository.upper()
-    urls: List[str] = []
-    note: Optional[str] = None
-    deterministic_record: Optional[Dict[str, Any]] = None
+    urls: list[str] = []
+    note: str | None = None
+    deterministic_record: dict[str, Any] | None = None
 
     if deterministic_dataset_file:
         deterministic_record = load_run_record(deterministic_dataset_file, dataset)
@@ -209,7 +209,7 @@ def main(
                     f"❌ Run {dataset} is marked as {status} in deterministic dataset."
                 )
 
-            urls = cast(List[str], deterministic_record["fastq_url_list"])
+            urls = cast(list[str], deterministic_record["fastq_url_list"])
             note = (
                 f"Resolved via deterministic dataset "
                 f"({deterministic_record['category']})"
@@ -314,21 +314,21 @@ def main(
         }
     )
 
-    sizes: List[int] = []
-    durations: List[float] = []
+    sizes: list[int] = []
+    durations: list[float] = []
     md5_last = ""
     sha256_last = ""
-    expected_md5: Optional[str] = None
-    checksum_match: Optional[bool] = None
-    last_sys_avgs: Dict[str, Any] = {"cpu_usage_percent": 0.0, "memory_usage_mb": 0.0}
+    expected_md5: str | None = None
+    checksum_match: bool | None = None
+    last_sys_avgs: dict[str, Any] = {"cpu_usage_percent": 0.0, "memory_usage_mb": 0.0}
 
     if deterministic_record:
-        md5s = cast(List[str], deterministic_record["fastq_md5_list"])
+        md5s = cast(list[str], deterministic_record["fastq_md5_list"])
         if md5s:
             expected_md5 = md5s[0]
 
-    start_ts: Optional[float] = None
-    end_ts: Optional[float] = None
+    start_ts: float | None = None
+    end_ts: float | None = None
 
     out_path = Path(dataset)
 
@@ -393,8 +393,8 @@ def main(
         try:
             out_path.unlink(missing_ok=True)
             print("\n🗑️  Cleaned up 1 downloaded file(s)")
-        except Exception:
-            pass
+        except OSError as exc:
+            click.echo(f"Could not remove {out_path}: {exc}", err=True)
 
     if repeats > 1:
         speeds = [_pretty_mbps(s, d) for s, d in zip(sizes, durations)]
@@ -421,7 +421,7 @@ def main(
     net_path = net_path_raw.splitlines() if isinstance(net_path_raw, str) else None
     packet_loss = baseline_net.get("packet_loss_percent")
 
-    result: Dict[str, Any] = {
+    result: dict[str, Any] = {
         "timestamp": start_iso,
         "end_timestamp": end_iso,
         "site": site,
@@ -460,7 +460,7 @@ def main(
             else:
                 submit_result(endpoint, result)
                 print("\n📤 Submitted result successfully.")
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             print(f"\n⚠️  Submission error: {e}")
 
     print("\n" + "=" * 70)

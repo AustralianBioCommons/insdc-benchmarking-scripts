@@ -1,5 +1,4 @@
 import time
-from typing import Dict, List
 
 import requests
 
@@ -10,18 +9,18 @@ MAX_RETRIES = 3
 SLEEP_BETWEEN_BATCHES = 0.2
 
 
-def batch_list(items: List[str], size: int):
+def batch_list(items: list[str], size: int):
     for i in range(0, len(items), size):
         yield items[i : i + size]
 
 
-def build_query(run_ids: List[str]) -> str:
+def build_query(run_ids: list[str]) -> str:
     # Example:
     # run_accession="ERR1" OR run_accession="ERR2"
     return " OR ".join(f'run_accession="{run_id}"' for run_id in run_ids)
 
 
-def parse_tsv(text: str) -> Dict[str, Dict[str, str]]:
+def parse_tsv(text: str) -> dict[str, dict[str, str]]:
     lines = text.strip().splitlines()
     if not lines:
         return {}
@@ -39,7 +38,7 @@ def parse_tsv(text: str) -> Dict[str, Dict[str, str]]:
             f"Response preview:\n{preview}"
         )
 
-    results: Dict[str, Dict[str, str]] = {}
+    results: dict[str, dict[str, str]] = {}
 
     for line in lines[1:]:
         cols = line.split("\t")
@@ -62,7 +61,7 @@ def parse_tsv(text: str) -> Dict[str, Dict[str, str]]:
     return results
 
 
-def fetch_batch(run_ids: List[str]) -> Dict[str, Dict[str, str]]:
+def fetch_batch(run_ids: list[str]) -> dict[str, dict[str, str]]:
     params = {
         "result": "read_run",
         "query": build_query(run_ids),
@@ -82,8 +81,8 @@ def fetch_batch(run_ids: List[str]) -> Dict[str, Dict[str, str]]:
     raise RuntimeError("Failed to fetch ENA batch after retries")
 
 
-def fetch_all(run_ids: List[str]) -> Dict[str, Dict[str, str]]:
-    all_results: Dict[str, Dict[str, str]] = {}
+def fetch_all(run_ids: list[str]) -> dict[str, dict[str, str]]:
+    all_results: dict[str, dict[str, str]] = {}
 
     for batch in batch_list(run_ids, BATCH_SIZE):
         print(f"Fetching batch of {len(batch)} runs...")

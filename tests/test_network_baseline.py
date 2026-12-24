@@ -1,8 +1,8 @@
 """Tests for network baseline module"""
 
 from insdc_benchmarking_scripts.utils.network_baseline import (
-    measure_latency,
     get_network_baseline,
+    measure_latency,
 )
 
 

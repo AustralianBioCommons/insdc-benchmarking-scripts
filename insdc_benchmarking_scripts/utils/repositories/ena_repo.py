@@ -1,8 +1,10 @@
 # insdc_benchmarking_scripts/utils/repositories/ena_repo.py
 from __future__ import annotations
+
 import csv
 import io
 import urllib.parse
+
 import requests
 
 """
@@ -82,14 +84,12 @@ def resolve_ena_fastq_urls(run_accession: str, timeout: int = 20) -> list[str]:
     # Ensure https:// (ENA returns paths like "ftp.sra.ebi.ac.uk/vol1/fastq/...")
     urls = []
     for p in parts:
-        if p.startswith("https://"):
-            urls.append(p)
-        elif p.startswith("http://"):
+        if p.startswith(("https://", "http://")):
             urls.append(p)
         elif p.startswith("ftp://"):
             # Convert ftp:// to https://
             urls.append(p.replace("ftp://", "https://"))
-        elif p.startswith("ftp.sra.ebi.ac.uk/") or p.startswith("ftp."):
+        elif p.startswith("ftp."):
             # ENA returns paths like "ftp.sra.ebi.ac.uk/vol1/fastq/..."
             urls.append("https://" + p)
         else:

@@ -5,8 +5,9 @@ import argparse
 import csv
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 DEFAULT_DATASET = Path("scripts/data/deterministic_datasets_v2.csv")
 DEFAULT_RESULTS_FILE = Path("data/benchmark_results.csv")
@@ -22,9 +23,7 @@ def should_include_row(row: dict[str, str], args: argparse.Namespace) -> bool:
         return False
     if args.category and row["CATEGORY"] not in args.category:
         return False
-    if args.run_accession and row["RUN_ACCESSION"] not in args.run_accession:
-        return False
-    return True
+    return not args.run_accession or row["RUN_ACCESSION"] in args.run_accession
 
 
 def build_http_command(
@@ -324,6 +323,7 @@ def main() -> int:
 
             completed = subprocess.run(
                 cmd,
+                check=False,
                 capture_output=True,
                 text=True,
             )

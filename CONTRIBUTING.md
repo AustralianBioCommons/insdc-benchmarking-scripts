@@ -22,9 +22,12 @@ pre-commit install
 4. Add tests in `tests/test_PROTOCOL.py`
 5. Update documentation
 
-## Running Tests
+## Running Lint and Tests
 
 ```bash
+# Lint the entire repository from its root
+poetry run ruff check .
+
 # All tests
 poetry run pytest
 
@@ -44,9 +47,6 @@ We use:
 ```bash
 # Format code
 poetry run black scripts/ tests/
-
-# Lint
-poetry run ruff check scripts/ tests/
 ```
 
 ## Pull Request Process
@@ -54,7 +54,7 @@ poetry run ruff check scripts/ tests/
 1. Fork the repository
 2. Create feature branch (`git checkout -b feature/new-protocol`)
 3. Make changes
-4. Run tests (`poetry run pytest`)
+4. [Run lint and tests](#running-lint-and-tests)
 5. Format code (`poetry run black .`)
 6. Commit changes
 7. Push to fork

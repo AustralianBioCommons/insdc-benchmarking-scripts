@@ -1,7 +1,8 @@
 from __future__ import annotations
+
 import shlex
 import subprocess
-from typing import Dict, Any, Optional
+from typing import Any
 
 """
 Network baseline measurements.
@@ -15,13 +16,13 @@ def _run(cmd: str, timeout: int = 5) -> str:
             shlex.split(cmd), stderr=subprocess.STDOUT, timeout=timeout
         )
         return out.decode("utf-8", "ignore")
-    except Exception:
+    except (OSError, subprocess.SubprocessError, ValueError):
         return ""
 
 
 def measure_latency(
     host: str = "8.8.8.8", count: int = 3, timeout: int = 5
-) -> Optional[float]:
+) -> float | None:
     """
     Returns average latency in ms using `ping`. Returns None if not available.
     """
@@ -36,12 +37,12 @@ def measure_latency(
             if len(parts) >= 2:
                 try:
                     return float(parts[1])
-                except Exception:
+                except ValueError:
                     return None
     return None
 
 
-def get_network_baseline(host: str = "8.8.8.8") -> Dict[str, Any]:
+def get_network_baseline(host: str = "8.8.8.8") -> dict[str, Any]:
     lat = measure_latency(host)
     # Basic traceroute if available
     trace = _run(f"traceroute -m 5 {host}", timeout=10)

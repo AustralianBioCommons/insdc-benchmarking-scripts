@@ -1,29 +1,34 @@
 # INSDC Benchmarking Scripts
 
-A benchmarking toolkit for INSDC data access (ENA, SRA, DDBJ).
+Benchmark INSDC data transfers from ENA, SRA, and DDBJ using deterministic
+datasets and checksum validation.
 
-This project focuses on:
+## Usage
 
-- reproducible benchmarking using deterministic datasets
-- performance measurement across protocols (FTP, HTTP via wget)
-- checksum validation for data integrity
+- `benchmark-http`: HTTP/HTTPS transfers using wget.
+- `benchmark-ftp`: FTP transfers using Python's ftplib.
 
----
+### Portability
 
-## 🚀 Primary Usage (Recommended)
+The toolkit uses Python with third-party libraries and external commands,
+so it is not fully platform agnostic.
 
-The main supported entry points are:
+- Python: requires Python >=3.9,<4.0 and the dependencies declared in
+  `pyproject.toml`.
+- HTTP benchmarks: require `wget` and either `md5` or `md5sum` on `PATH`.
+- FTP transfers: use Python's built-in `ftplib`; the surrounding benchmark
+  still requires the project's Python dependencies.
+- Network baselines: use Unix-style `ping` and `traceroute` commands.
+  Unavailable or incompatible commands produce missing measurements.
+- Batch runner: invokes benchmarks through `poetry run`, requiring Poetry.
+- Dataset helper scripts: also require `pandas`, which is currently absent
+  from the declared dependency lists.
 
-- `benchmark-http` (uses wget over HTTP/HTTPS)
-- `benchmark-ftp` (uses Python ftplib)
+Linux and macOS require the relevant external commands to be installed.
+Native Windows use needs adjustments for Unix-style network commands and
+compatible HTTP download and checksum tools.
 
-These commands provide the core benchmarking functionality.
-
----
-
-## 🧪 Example Usage
-
-### HTTP (via wget)
+### HTTP
 
 ```bash
 poetry run benchmark-http \
@@ -43,81 +48,27 @@ poetry run benchmark-ftp \
   --no-submit
 ```
 
----
+## Dataset and validation
 
-## 📊 Deterministic Dataset
+The dataset at `scripts/data/deterministic_datasets_v2.csv` supplies file
+URLs and expected MD5 checksums.
 
-A curated dataset (`deterministic_datasets_v2.csv`) is used to ensure:
+Each benchmark downloads the first file for a run and compares its MD5
+checksum with the expected value. A failed download or checksum mismatch
+marks the result as failed. Multi-file benchmarking is not implemented.
 
-- stable file URLs
-- correct MD5 checksums
-- reproducible benchmarking
+## Results
 
-This dataset was rebuilt after the initial dataset was found to contain incorrect checksums.
+Results follow the [INSDC benchmarking schema](https://github.com/AustralianBioCommons/insdc-benchmarking-schema).
 
----
+Protocol values are `wget` for HTTP/HTTPS and `ftp` for FTP.
 
-## ✅ Checksum Validation
+## Batch runner
 
-For each run:
+`benchmark-runner` runs multiple datasets, filters by category or status,
+and aggregates results into CSV. Its CLI differs from the individual
+benchmark commands.
 
-1. File is downloaded
-2. MD5 checksum is computed
-3. Compared against expected checksum
-
-### Result logic
-
-- success → download OK + checksum match
-- fail → download failed OR checksum mismatch
-
----
-
-## 📐 Schema Alignment
-
-Results are designed to align with the INSDC benchmarking schema:
-
-https://github.com/AustralianBioCommons/insdc-benchmarking-schema
-
-Important:
-
-- HTTP benchmarking uses `"protocol": "wget"`
-- FTP benchmarking uses `"protocol": "ftp"`
-
----
-
-## 📌 Scope
-
-- currently benchmarks the first file per run
-- checksum validation applies per run
-- multi-file benchmarking is not yet implemented
-
----
-
-## ⚙️ Optional: Benchmark Runner
-
-A batch runner (`benchmark-runner`) exists for:
-
-- running multiple datasets
-- filtering by category/status
-- aggregating results into CSV
-
-However:
-
-- it is not the primary interface
-- its CLI differs from the main commands
-- it is best suited for internal or large-scale runs
-
----
-
-## 🛣️ Roadmap
-
-- multi-file benchmarking
-- category-based batch execution
-- schema validation (pending Python upgrade)
-- reporting and summaries
-
----
-
-## 📄 License
+## License
 
 Apache 2.0

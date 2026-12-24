@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.10](https://github.com/AustralianBioCommons/insdc-benchmarking-scripts/compare/insdc-benchmarking-scripts-v0.1.9...insdc-benchmarking-scripts-v0.1.10) (2026-12-24)
+
+
+### Bug Fixes
+
+* lint fixes ([bbcde33](https://github.com/AustralianBioCommons/insdc-benchmarking-scripts/commit/bbcde333b42b21a822299bbb199f324a03772d90))
+* mypy delint ([1482e99](https://github.com/AustralianBioCommons/insdc-benchmarking-scripts/commit/1482e9938bc4302f7f38ae35642fcfcca86b8110))
+
 ## [0.1.9](https://github.com/AustralianBioCommons/insdc-benchmarking-scripts/compare/insdc-benchmarking-scripts-v0.1.8...insdc-benchmarking-scripts-v0.1.9) (2025-11-10)
 
 

@@ -28,7 +28,7 @@ def parse_json_list(value):
 
     try:
         parsed = json.loads(value)
-    except Exception:
+    except (ValueError, TypeError):
         return None, "INVALID_JSON"
 
     if not isinstance(parsed, list):
@@ -147,17 +147,16 @@ def main():
                     }
                 )
 
-        if status in {"SUPPRESSED", "NOT_FOUND"}:
-            if len(md5_list) > 0 or len(url_list) > 0:
-                issues.append(
-                    {
-                        "TYPE": "NON_ACTIVE_WITH_NON_EMPTY_LISTS",
-                        "CATEGORY": category,
-                        "RUN_ACCESSION": run_accession,
-                        "STATUS": status,
-                        "DETAIL": f"MD5 count={len(md5_list)}, URL count={len(url_list)}",
-                    }
-                )
+        if status in {"SUPPRESSED", "NOT_FOUND"} and (md5_list or url_list):
+            issues.append(
+                {
+                    "TYPE": "NON_ACTIVE_WITH_NON_EMPTY_LISTS",
+                    "CATEGORY": category,
+                    "RUN_ACCESSION": run_accession,
+                    "STATUS": status,
+                    "DETAIL": f"MD5 count={len(md5_list)}, URL count={len(url_list)}",
+                }
+            )
 
     issues_df = pd.DataFrame(
         issues, columns=["TYPE", "CATEGORY", "RUN_ACCESSION", "STATUS", "DETAIL"]
@@ -166,11 +165,11 @@ def main():
 
     report = {
         "dataset_file": str(DATASET),
-        "total_rows": int(len(df)),
+        "total_rows": len(df),
         "active_rows": int((df["STATUS"] == "ACTIVE").sum()),
         "suppressed_rows": int((df["STATUS"] == "SUPPRESSED").sum()),
         "not_found_rows": int((df["STATUS"] == "NOT_FOUND").sum()),
-        "issues_total": int(len(issues_df)),
+        "issues_total": len(issues_df),
         "valid": len(issues_df) == 0,
     }
 

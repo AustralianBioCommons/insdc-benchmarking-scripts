@@ -1,6 +1,7 @@
 """Tests for system metrics module"""
 
 import time
+
 from insdc_benchmarking_scripts.utils.system_metrics import (
     SystemMonitor,
     get_baseline_metrics,

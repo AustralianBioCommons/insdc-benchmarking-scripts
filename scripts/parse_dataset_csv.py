@@ -114,15 +114,15 @@ def main():
     # Report
     report = {
         "input_file": str(INPUT),
-        "rows_input": int(len(df)),
-        "rows_clean": int(len(clean)),
+        "rows_input": len(df),
+        "rows_clean": len(clean),
         "unique_runs": int(clean["RUN ACCESSION"].nunique()),
         "categories_present": sorted(clean["CATEGORY"].unique().tolist()),
-        "bad_categories": int(len(bad_cat)),
-        "bad_accessions": int(len(bad_acc)),
-        "duplicate_within_category_rows": int(len(dup_rows)),
-        "runs_in_multiple_categories": int(len(multi_cat_runs)),
-        "issues_total": int(len(issues)),
+        "bad_categories": len(bad_cat),
+        "bad_accessions": len(bad_acc),
+        "duplicate_within_category_rows": len(dup_rows),
+        "runs_in_multiple_categories": len(multi_cat_runs),
+        "issues_total": len(issues),
     }
 
     clean_path = OUT_DIR / "run_catalog_clean.csv"

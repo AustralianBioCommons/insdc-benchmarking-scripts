@@ -3,10 +3,11 @@ Configuration loader for INSDC benchmarking scripts.
 """
 
 from __future__ import annotations
-from pathlib import Path
-from typing import Dict, Any
 
-DEFAULT_CONFIG: Dict[str, Any] = {
+from pathlib import Path
+from typing import Any
+
+DEFAULT_CONFIG: dict[str, Any] = {
     "site": "nci",
     "api_endpoint": "https://api.example.com/submit",
     "api_token": "",
@@ -16,13 +17,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
 }
 
 
-def _merge_defaults(user_cfg: Dict[str, Any]) -> Dict[str, Any]:
+def _merge_defaults(user_cfg: dict[str, Any]) -> dict[str, Any]:
     merged = DEFAULT_CONFIG.copy()
     merged.update(user_cfg or {})
     return merged
 
 
-def load_config(config_path: str | Path | None = None) -> Dict[str, Any]:
+def load_config(config_path: str | Path | None = None) -> dict[str, Any]:
     """
     Load configuration from a YAML file if present, otherwise return defaults.
     If PyYAML is unavailable, falls back to defaults.
@@ -41,7 +42,7 @@ def load_config(config_path: str | Path | None = None) -> Dict[str, Any]:
     # Try to parse YAML (preferred). If missing, return defaults.
     try:
         import yaml  # type: ignore
-    except Exception:
+    except ImportError:
         return DEFAULT_CONFIG.copy()
 
     try:
@@ -50,6 +51,6 @@ def load_config(config_path: str | Path | None = None) -> Dict[str, Any]:
         if not isinstance(data, dict):
             return DEFAULT_CONFIG.copy()
         return _merge_defaults(data)
-    except Exception:
+    except (OSError, UnicodeError, yaml.YAMLError):
         # On any parse error, fall back to defaults
         return DEFAULT_CONFIG.copy()

@@ -1,8 +1,14 @@
 # insdc_benchmarking_scripts/utils/repositories/ddbj_repo.py
 from __future__ import annotations
+
+import csv
 import re
 import urllib.request
 from html import unescape
+from http.client import HTTPException
+
+import requests
+
 from .ena_repo import resolve_ena_fastq_urls  # used only when mirror_from_ena=True
 
 """
@@ -57,7 +63,7 @@ def resolve_ddbj_fastq_urls(
             html = _fetch(dir_url, timeout=timeout)
             files = _extract_fastq_links(html)
             return [dir_url + f for f in files]
-        except Exception:
+        except (OSError, HTTPException, ValueError):
             # fall through to mirror_from_ena if allowed
             if not mirror_from_ena:
                 return []
@@ -77,7 +83,7 @@ def resolve_ddbj_fastq_urls(
                     "https://ddbj.nig.ac.jp/public/ddbj_database/dra/fastq/" + tail
                 )
             return mapped
-        except Exception:
+        except (requests.RequestException, ValueError, csv.Error):
             return []
 
     return []

@@ -3,20 +3,21 @@ Result submission helper.
 """
 
 from __future__ import annotations
+
 import json
-from typing import Dict, Any
+from typing import Any
 
 
 def submit_result(
-    api_endpoint: str, payload: Dict[str, Any], api_token: str = ""
-) -> Dict[str, Any]:
+    api_endpoint: str, payload: dict[str, Any], api_token: str = ""
+) -> dict[str, Any]:
     """
     Submit a result payload to the API endpoint. If `requests` is available, POST it.
     Otherwise, just return the payload to the caller (dry-run).
     """
     try:
         import requests  # type: ignore
-    except Exception:
+    except ImportError:
         # Fallback: simulate submission
         return {
             "status": "skipped",
@@ -30,5 +31,5 @@ def submit_result(
     try:
         r = requests.post(api_endpoint, json=payload, headers=headers, timeout=30)
         return {"status": "ok", "code": r.status_code, "text": r.text[:1000]}
-    except Exception as e:
+    except (requests.RequestException, TypeError, ValueError) as e:
         return {"status": "error", "error": str(e)}

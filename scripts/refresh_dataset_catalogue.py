@@ -9,7 +9,7 @@ steps = [
 
 for step in steps:
     print(f"Running: {' '.join(step)}")
-    result = subprocess.run(step)
+    result = subprocess.run(step, check=False)
     if result.returncode != 0:
         sys.exit(result.returncode)
 

@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 
 import pandas as pd
-
 from datasets.ena_fetch import fetch_all
 
 RUN_CATALOG = Path("data/run_catalog_clean.csv")

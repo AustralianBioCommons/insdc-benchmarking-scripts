@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 
 class DeterministicDatasetError(ValueError):
@@ -12,7 +12,7 @@ class DeterministicDatasetError(ValueError):
 
 def load_run_record(
     dataset_file: str | Path, run_accession: str
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     path = Path(dataset_file)
 
     if not path.exists():

@@ -1,6 +1,6 @@
 """Tests for configuration module"""
 
-from insdc_benchmarking_scripts.utils.config import load_config, DEFAULT_CONFIG
+from insdc_benchmarking_scripts.utils.config import DEFAULT_CONFIG, load_config
 
 
 def test_load_default_config(tmp_path):

@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
-from dataclasses import dataclass
-from typing import Literal, List, Tuple
-from urllib.parse import quote
-import urllib.request
 import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from http.client import HTTPException
+from typing import Literal
+from urllib.parse import quote
 
 from .ena_repo import resolve_ena_fastq_urls
 
@@ -35,8 +37,8 @@ class Resolution:
     run_accession: str
     mode: str
     preferred_mirror: Mirror
-    candidates: List[str]
-    live: List[str]
+    candidates: list[str]
+    live: list[str]
     note: str = ""
 
 
@@ -70,6 +72,9 @@ def _candidates_for(acc: str, mirror: Mirror) -> list[str]:
     return aws + gcs  # auto
 
 
+logger = logging.getLogger(__name__)
+
+
 def _url_exists(url: str, timeout: int = 10) -> bool:
     """HEAD probe; on failure, try a 1-byte Range GET."""
     head = urllib.request.Request(
@@ -81,8 +86,8 @@ def _url_exists(url: str, timeout: int = 10) -> bool:
     except urllib.error.HTTPError as e:
         if e.code in (403, 404):
             return False
-    except Exception:
-        pass
+    except (OSError, HTTPException) as exc:
+        logger.debug("HEAD failed, trying a range request: %s", exc)
 
     get1 = urllib.request.Request(
         url, method="GET", headers={"Range": "bytes=0-0", "User-Agent": DEFAULT_UA}
@@ -90,7 +95,7 @@ def _url_exists(url: str, timeout: int = 10) -> bool:
     try:
         with contextlib.closing(urllib.request.urlopen(get1, timeout=timeout)) as r:
             return 200 <= getattr(r, "status", 200) < 400
-    except Exception:
+    except (OSError, HTTPException):
         return False
 
 
@@ -119,7 +124,7 @@ def resolve_sra_urls_ex(
     mode: str = "sra_cloud",
     preferred_mirror: Mirror = "auto",
     timeout: int = 20,
-) -> Tuple[List[str], Resolution]:
+) -> tuple[list[str], Resolution]:
     """
     Resolve URLs for SRA repository benchmarking and return an explanation.
 
